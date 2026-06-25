@@ -44,7 +44,7 @@ export class StartFinishDecorationManager {
     this.parentLayer = options.parentLayer;
     this.parentApi = options.parentApi;
 
-    const parentZ = this.parentLayer.getZIndex() ?? 0;
+    const parentZ = this.parentLayer.getZIndex() ?? 0; // ?? 0 mirrors BufferDecorationManager: layers without explicit zIndex default to 0, so decoration sits at parentZ + 3
     this.layer = new VectorLayer({
       source: this.source,
       zIndex: parentZ + 3,

@@ -249,7 +249,7 @@ describe('StartFinishDecorationManager', () => {
       config: { start: markerStyle('green'), finish: markerStyle('red') },
     });
 
-    // sub-line A: [[0,0],[200,0]]; sub-line B: [[500,0],[700,0]]
+    // setModels passes coords [[0,0],[200,0]] as sub-line A; the descriptor's fromModel produces sub-line B via coords.map(c=>[c[0]+500,c[1]]) → [[500,0],[700,0]]
     multiApi.setModels([{ id: 'ml1', coords: [[0, 0], [200, 0]] }]);
     flushRAF();
 
@@ -352,5 +352,36 @@ describe('StartFinishDecorationManager', () => {
     const layerCount = map.getLayers().getLength();
     manager.dispose();
     expect(map.getLayers().getLength()).toBe(layerCount - 1);
+  });
+
+  it('cancels a pending RAF on dispose', () => {
+    const { map, parentLayer, api } = createTestSetup();
+    const manager = new StartFinishDecorationManager({
+      map, parentLayer, parentApi: api, config: { start: markerStyle('green') },
+    });
+
+    api.setModels([{ id: 'l1', coords: [[0, 0], [100, 0]] }]); // queues a RAF via scheduleUpdate
+    manager.dispose();                                          // must cancel before it fires
+
+    expect(window.cancelAnimationFrame).toHaveBeenCalled();
+  });
+
+  it('syncs opacity with parent layer on rebuild', () => {
+    const { map, parentLayer, api } = createTestSetup();
+    const manager = new StartFinishDecorationManager({
+      map, parentLayer, parentApi: api,
+      config: { start: markerStyle('green'), finish: markerStyle('red') },
+    });
+
+    api.setModels([{ id: 'l1', coords: [[0, 0], [200, 0]] }]);
+    flushRAF();
+
+    parentLayer.setOpacity(0.5);
+    map.dispatchEvent('moveend'); // triggers rebuild → syncOpacity
+    flushRAF();
+
+    expect(sfLayer(map).getOpacity()).toBe(0.5);
+
+    manager.dispose();
   });
 });
