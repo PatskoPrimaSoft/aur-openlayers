@@ -17,6 +17,7 @@ import { PopupHost } from './popup-host';
 import { FlushScheduler } from './scheduler';
 import { ArrowDecorationManager } from './decorations/arrow-decoration-manager';
 import { BufferDecorationManager } from './decorations/buffer-decoration-manager';
+import { StartFinishDecorationManager } from './decorations/start-finish-decoration-manager';
 
 export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any, any, any>[]> {
   private readonly layers: Record<string, VectorLayer> = {};
@@ -25,7 +26,11 @@ export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any
   private readonly scheduler: FlushScheduler;
   private readonly popupHost: PopupHost | undefined;
   private readonly ctx: MapContext;
-  private readonly decorationManagers: (ArrowDecorationManager | BufferDecorationManager)[] = [];
+  private readonly decorationManagers: (
+    | ArrowDecorationManager
+    | BufferDecorationManager
+    | StartFinishDecorationManager
+  )[] = [];
 
   private constructor(private readonly map: OlMap, schema: MapSchema<Layers>) {
     const popupHost = schema.options?.popupHost ? new PopupHost(schema.options.popupHost) : undefined;
@@ -96,6 +101,20 @@ export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any
           config: descriptor.feature.decorations.arrows,
         });
         this.decorationManagers.push(decorationManager);
+      }
+
+      if (descriptor.feature.decorations?.startFinish) {
+        const sf = descriptor.feature.decorations.startFinish;
+        if (sf.start || sf.finish || sf.collapsed) {
+          this.decorationManagers.push(
+            new StartFinishDecorationManager({
+              map: this.map,
+              parentLayer: layer,
+              parentApi: api,
+              config: sf,
+            }),
+          );
+        }
       }
     });
 

@@ -188,4 +188,82 @@ describe('LayerManager', () => {
     manager.dispose();
     expect(map.getLayers().getLength()).toBe(initialLayers);
   });
+
+  it('creates start-finish decoration layer when descriptor has decorations.startFinish', () => {
+    const callbacks: FrameRequestCallback[] = [];
+    spyOn(window, 'requestAnimationFrame').and.callFake((cb) => {
+      callbacks.push(cb);
+      return callbacks.length;
+    });
+    spyOn(window, 'cancelAnimationFrame').and.stub();
+
+    const schema: MapSchema<readonly VectorLayerDescriptor<any, any, any, any>[]> = {
+      layers: [
+        {
+          id: 'route',
+          zIndex: 1,
+          feature: {
+            id: (model: { id: string; coords: number[][] }) => model.id,
+            geometry: {
+              fromModel: (model: { coords: number[][] }) => new LineString(model.coords),
+              applyGeometryToModel: (prev: any) => prev,
+            },
+            style: { base: () => ({ w: 1 }), render: () => new Style() },
+            decorations: {
+              startFinish: { start: new Style(), finish: new Style() },
+            },
+          },
+        },
+      ],
+    };
+
+    const map = createMap();
+    const initialLayers = map.getLayers().getLength();
+    const manager = LayerManager.create(map, schema);
+
+    // 1 user layer + 1 start-finish decoration layer
+    expect(map.getLayers().getLength()).toBe(initialLayers + 2);
+
+    const sf = map.getLayers().getArray().find((l) => l.get('id') === '__decoration_start_finish');
+    expect(sf).toBeDefined();
+    expect(sf!.getZIndex()).toBe(4); // parentZIndex(1) + 3 (no buffer → parent not bumped)
+
+    manager.getApi('route')!.setModels([{ id: 'r1', coords: [[0, 0], [200, 0]] }]);
+    while (callbacks.length > 0) {
+      callbacks.shift()!(0);
+    }
+
+    manager.dispose();
+    expect(map.getLayers().getLength()).toBe(initialLayers);
+  });
+
+  it('does not create start-finish layer when startFinish config is empty', () => {
+    const schema: MapSchema<readonly VectorLayerDescriptor<any, any, any, any>[]> = {
+      layers: [
+        {
+          id: 'route',
+          zIndex: 1,
+          feature: {
+            id: (model: { id: string; coords: number[][] }) => model.id,
+            geometry: {
+              fromModel: (model: { coords: number[][] }) => new LineString(model.coords),
+              applyGeometryToModel: (prev: any) => prev,
+            },
+            style: { base: () => ({ w: 1 }), render: () => new Style() },
+            decorations: { startFinish: {} },
+          },
+        },
+      ],
+    };
+
+    const map = createMap();
+    const initialLayers = map.getLayers().getLength();
+    const manager = LayerManager.create(map, schema);
+
+    // Only the user layer — empty startFinish must not add a decoration layer
+    expect(map.getLayers().getLength()).toBe(initialLayers + 1);
+    expect(map.getLayers().getArray().find((l) => l.get('id') === '__decoration_start_finish')).toBeUndefined();
+
+    manager.dispose();
+  });
 });
