@@ -253,4 +253,16 @@ export const routes: Routes = [
         (m) => m.MapLineBufferComponent,
       ),
   },
+  {
+    path: 'map-line-start-finish',
+    data: {
+      title: 'Маркеры старта/финиша линии',
+      component: 'MapLineStartFinishComponent',
+      description: 'Декларативные маркеры начала и конца LineString (старт/финиш) с обработкой замкнутого трека.',
+    },
+    loadComponent: () =>
+      import('./map-line-start-finish/map-line-start-finish.component').then(
+        (m) => m.MapLineStartFinishComponent,
+      ),
+  },
 ];

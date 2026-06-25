@@ -1,0 +1,55 @@
+<section class="map-container">
+  <app-demo-header
+    title="Маркеры старта/финиша линии"
+    component="MapLineStartFinishComponent"
+    description="Декларативные маркеры начала и конца LineString (старт/финиш) с обработкой замкнутого трека (collapsed)."
+    [features]="['decorations.startFinish', 'collapsed marker', 'asset-agnostic Icon styles']"
+    [interactions]="['Замкнуть/разомкнуть трек', 'Видимость слоя']"
+  />
+
+  <div class="map-layout">
+    <aside class="map-info">
+      <div class="map-info__header">
+        <h3>Маркеры концов</h3>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Форма трека</label>
+        <div class="control-buttons">
+          <button
+            type="button"
+            class="btn"
+            [class.btn--active]="closed"
+            (click)="toggleClosed()"
+          >
+            {{ closed ? 'Разомкнуть трек' : 'Замкнуть трек' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Видимость слоя</label>
+        <div class="control-buttons">
+          <button
+            type="button"
+            class="btn"
+            [class.btn--active]="layerVisible"
+            (click)="toggleLayerVisible()"
+          >
+            {{ layerVisible ? 'Скрыть слой' : 'Показать слой' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="map-info__hint">
+        <p>Зелёный маркер — старт, красный — финиш.</p>
+        <p>
+          Когда трек замкнут (первая точка = последней), вместо наложения старт + финиш
+          рисуется один фиолетовый <strong>collapsed</strong>-маркер.
+        </p>
+      </div>
+    </aside>
+
+    <mff-map-host class="map-canvas" [config]="mapConfig" (ready)="onReady($event)"></mff-map-host>
+  </div>
+</section>
