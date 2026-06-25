@@ -38,6 +38,9 @@ yarn-error.log
 testem.log
 /typings
 
+# Superpowers tooling scratch (plans/specs are committed under docs/; this is ephemeral)
+/.superpowers/
+
 # System files
 .DS_Store
 Thumbs.db
