@@ -555,6 +555,24 @@ export type BufferDecoration = {
 };
 
 /**
+ * Маркеры в концах LineString. Все поля опциональны.
+ * Стили — готовые OL Style (как buffer.style); иконку (new Icon({ src }))
+ * собирает вызывающая сторона — библиотека остаётся asset-agnostic.
+ */
+export type StartFinishDecoration = {
+  /** Маркер в первой точке линии (geometry.getFirstCoordinate()). */
+  start?: Style | Style[];
+  /** Маркер в последней точке линии (geometry.getLastCoordinate()). */
+  finish?: Style | Style[];
+  /**
+   * Одиночный маркер, когда линия вырождена в точку (first == last):
+   * рисуется ОДИН раз вместо наложения start + finish.
+   * Если не задан — используется `start`, иначе `finish`.
+   */
+  collapsed?: Style | Style[];
+};
+
+/**
  * Декоративные элементы вдоль LineString-геометрий.
  */
 export type LineDecorations = {
@@ -562,6 +580,8 @@ export type LineDecorations = {
   arrows?: ArrowDecoration;
   /** Буферный полигон (коридор) вокруг линии. */
   buffer?: BufferDecoration;
+  /** Маркеры в концах линии. */
+  startFinish?: StartFinishDecoration;
 };
 
 /**
