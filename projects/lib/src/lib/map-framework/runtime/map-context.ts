@@ -3,6 +3,7 @@ import type OlMap from 'ol/Map';
 import type { BatchOptions, MapContext, PopupHostApi, VectorLayerApi, ViewFitOptions } from '../public/types';
 import { FlushScheduler } from './scheduler';
 import { collectLayersExtent, toOlFitOptions } from './fit-layer.utils';
+import { createExportImage } from './export/export-image';
 
 export const createMapContext = (
   map: OlMap,
@@ -23,5 +24,6 @@ export const createMapContext = (
       const extent = collectLayersExtent(layers, layerIds);
       if (extent) map.getView().fit(extent, toOlFitOptions(opts, map));
     },
+    exportImage: createExportImage(map),
   };
 };

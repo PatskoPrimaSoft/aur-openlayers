@@ -478,6 +478,37 @@ export interface PopupHostApi {
 }
 
 /**
+ * Опции экспорта текущего вида карты в растр.
+ */
+export type MapExportImageOptions = {
+  /**
+   * Целевой пиксельный размер результата [width, height].
+   * Это и есть размер итогового изображения; OL рендерит карту под него.
+   */
+  size: [width: number, height: number];
+
+  /** Формат вывода. По умолчанию 'image/png'. */
+  format?: 'image/png' | 'image/jpeg';
+
+  /** Качество JPEG 0..1 (игнорируется для png). По умолчанию 0.92. */
+  quality?: number;
+
+  /**
+   * Фон, заливается ПОД слоями. Нужен для jpeg (нет альфы) и прозрачных зазоров.
+   * По умолчанию: не заливать (прозрачный для png).
+   */
+  background?: string;
+
+  /**
+   * Какую область рендерить:
+   *  - 'currentExtent' (по умолчанию): текущий экстент вписывается (`view.fit`)
+   *    в целевой размер — соотношение сторон адаптируется под бокс;
+   *  - 'currentResolution': сохраняются текущие resolution и center.
+   */
+  fit?: 'currentExtent' | 'currentResolution';
+};
+
+/**
  * Минимальный контекст, доступный обработчикам взаимодействий.
  *
  * @example
@@ -498,6 +529,19 @@ export type MapContext = {
   centerOnAllLayers: (opts?: ViewFitOptions) => void;
   /** Центрирует карту на указанных слоях (скрытые пропускаются). No-op если нет фич. */
   centerOnLayers: (layerIds: ReadonlyArray<string>, opts?: ViewFitOptions) => void;
+  /**
+   * Снять текущий вид ЭТОЙ карты в растровое изображение целевого размера.
+   * Композит ограничен canvas'ами собственного `map.getViewport()`.
+   * Внутри: resize → fit → ожидание rendercomplete → композит → restore.
+   * Параллельные вызовы сериализуются.
+   * @returns Promise<dataURL>
+   * @remarks Ограничения:
+   * - Растровые источники должны быть CORS-доступны: tainted-canvas делает
+   *   `toDataURL` недоступным и выбрасывает `SecurityError`.
+   * - В момент снимка карта кратковременно (≥1 кадр) перерисовывается на
+   *   экране под целевой размер/экстент и восстанавливается — видимый скачок ожидаем.
+   */
+  exportImage: (options: MapExportImageOptions) => Promise<string>;
 };
 
 /**

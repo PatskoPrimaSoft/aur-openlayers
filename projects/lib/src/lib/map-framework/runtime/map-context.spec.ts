@@ -116,4 +116,12 @@ describe('createMapContext', () => {
       expect(fitSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('exportImage', () => {
+    it('is exposed as a function on the context', () => {
+      const { map } = createMap();
+      const ctx = createMapContext(map, {});
+      expect(typeof ctx.exportImage).toBe('function');
+    });
+  });
 });

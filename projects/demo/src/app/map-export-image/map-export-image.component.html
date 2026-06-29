@@ -1,0 +1,46 @@
+<section class="map-container">
+  <app-demo-header
+    title="Экспорт вида карты в картинку"
+    component="MapExportImageComponent"
+    description="Снимок текущего вида карты в растр (dataURL) заданного размера через ctx.exportImage(); композит ограничен своей картой."
+    [features]="['MapContext.exportImage', 'composite scoped к своей карте', 'resize → rendercomplete → restore']"
+    [interactions]="['Снять текущий вид карты', 'Скачать снимок']"
+  />
+
+  <div class="map-layout">
+    <aside class="map-info">
+      <div class="map-info__header">
+        <h3>Снимок карты</h3>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Экспорт</label>
+        <div class="control-buttons">
+          <button
+            type="button"
+            class="btn btn--active"
+            [disabled]="exporting"
+            (click)="exportView()"
+          >
+            {{ exporting ? 'Снимаю…' : 'Снять текущий вид' }}
+          </button>
+        </div>
+      </div>
+
+      @if (imageUrl) {
+        <div class="control-group">
+          <label class="control-label">Результат (800×600)</label>
+          <img class="export-preview" [src]="imageUrl" alt="Снимок карты" />
+          <a class="btn" [href]="imageUrl" download="map.jpg">Скачать</a>
+        </div>
+      }
+
+      <div class="map-info__hint">
+        <p>Кнопка снимает <strong>текущий вид</strong> карты в JPEG 800×600.</p>
+        <p>Композит берёт только canvas'ы этой карты — другие карты на странице в снимок не попадают.</p>
+      </div>
+    </aside>
+
+    <mff-map-host class="map-canvas" [config]="mapConfig" (ready)="onReady($event)"></mff-map-host>
+  </div>
+</section>

@@ -265,4 +265,16 @@ export const routes: Routes = [
         (m) => m.MapLineStartFinishComponent,
       ),
   },
+  {
+    path: 'map-export-image',
+    data: {
+      title: 'Экспорт вида карты в картинку',
+      component: 'MapExportImageComponent',
+      description: 'Снимок текущего вида карты в растр (dataURL) заданного размера: композит ограничен своей картой.',
+    },
+    loadComponent: () =>
+      import('./map-export-image/map-export-image.component').then(
+        (m) => m.MapExportImageComponent,
+      ),
+  },
 ];
