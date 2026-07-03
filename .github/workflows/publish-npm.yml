@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - 'projects/lib/package.json'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,6 +44,16 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Version changed: $PUBLISHED -> $CURRENT"
           fi
+
+      - name: Check changelog entry
+        if: steps.version.outputs.changed == 'true'
+        run: |
+          FILE="changelog/${{ steps.version.outputs.current }}.md"
+          if [ ! -f "$FILE" ]; then
+            echo "::error::Changelog entry $FILE is missing — add it before releasing."
+            exit 1
+          fi
+          echo "Found $FILE"
 
       - name: Install dependencies
         if: steps.version.outputs.changed == 'true'
