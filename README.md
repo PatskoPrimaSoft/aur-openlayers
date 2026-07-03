@@ -205,7 +205,7 @@ View‑параметры (`centerLonLat`, `zoom`, `minZoom`, `maxZoom`) отн�
 
 - Demo‑примеры: `projects/demo` (см. папку `projects/demo/src/app`).
 - Типы API: `projects/lib/src/lib/map-framework/public/types.ts`.
-- Контракт поведения: `projects/contract.md`.
+- Контракт поведения: `projects/lib/docs/contract.md`.
 
 ## Версии
 
