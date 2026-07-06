@@ -1,5 +1,6 @@
 import type Feature from 'ol/Feature';
 import type Geometry from 'ol/geom/Geometry';
+import type Layer from 'ol/layer/Layer';
 import type MapBrowserEvent from 'ol/MapBrowserEvent';
 import type {ModifyEvent} from 'ol/interaction/Modify';
 import type OlMap from 'ol/Map';
@@ -509,6 +510,62 @@ export type MapExportImageOptions = {
 };
 
 /**
+ * Нижняя граница диапазона zIndex, зарезервированного под base-слои (подложки).
+ * Base-слои получают zIndex = BASE_LAYERS_ZINDEX_FLOOR + i (i — индекс слоя
+ * внутри подложки). Гарантия «подложка ниже векторных слоёв схемы» действует,
+ * пока потребитель не назначает векторным слоям zIndex ниже этой границы:
+ * диапазон ниже неё зарезервирован библиотекой.
+ */
+export const BASE_LAYERS_ZINDEX_FLOOR = -1_000_000;
+
+/**
+ * Определение одной подложки (base layer) карты.
+ *
+ * @example
+ * const osm: BaseLayerDefinition = { id: 'OSM', create: () => [new TileLayer({ source: new OSM() })] };
+ */
+export type BaseLayerDefinition = {
+  /** Идентификатор подложки на стороне потребителя ('OSM', 'YA-SATS', ...). */
+  id: string;
+  /**
+   * Фабрика слоёв подложки. Вызывается при каждом переключении на эту подложку
+   * (слои пересоздаются, кэшировать их не нужно).
+   * Массив — для составных подложек: гибрид = спутник + подписи,
+   * морская = OSM + seamark-оверлей. Порядок в массиве = порядок отрисовки
+   * (первый — нижний).
+   * Обычно это TileLayer (XYZ-источники), но допустим любой Layer:
+   * WMS (ImageLayer), векторные тайлы (VectorTileLayer) и т.п.
+   */
+  create: () => Layer[];
+};
+
+/**
+ * API управления подложками карты (`ctx.baseLayers`).
+ *
+ * @example
+ * ctx.baseLayers?.set('YA-SATS');
+ */
+export interface BaseLayersApi {
+  /**
+   * Заменить текущую подложку на подложку с этим id: новые слои создаются
+   * фабрикой, старые снимаются с карты (create-then-swap), новые вставляются
+   * ниже векторных слоёв схемы.
+   * Повторный set с текущим id — no-op (слои не пересоздаются).
+   * Неизвестный id — no-op + console.warn.
+   * Исключение из фабрики пропагируется; карта остаётся на прежней подложке.
+   */
+  set: (id: string) => void;
+  /** id текущей подложки. */
+  current: () => string;
+  /**
+   * Подписка на смену подложки. Колбэки зовутся синхронно после успешного set
+   * (внутри колбэка current() уже возвращает новый id), не зовутся на no-op.
+   * @returns функция отписки.
+   */
+  onChange: (cb: (id: string) => void) => Unsubscribe;
+}
+
+/**
  * Минимальный контекст, доступный обработчикам взаимодействий.
  *
  * @example
@@ -521,6 +578,12 @@ export type MapContext = {
   layers: Record<string, VectorLayerApi<any, any>>;
   /** Глобальный хост попапов, если включён. */
   popupHost?: PopupHostApi;
+  /**
+   * Управление базовыми слоями (подложками).
+   * Присутствует ТОЛЬКО если в MapSchema задана секция baseLayers
+   * (иначе undefined — как popupHost).
+   */
+  baseLayers?: BaseLayersApi;
   /**
    * Батчинг для группировки mutate/invalidate.
    */
@@ -939,6 +1002,17 @@ export interface MapSchema<
 > {
   /** Список слоёв. */
   layers: Layers;
+  /**
+   * Базовые слои (подложки) карты. Если секция задана, библиотека владеет
+   * base-слоями: создаёт initial при инициализации и атомарно заменяет их
+   * при ctx.baseLayers.set(). Если НЕ задана — поведение как сейчас
+   * (библиотека base-слои не трогает), ctx.baseLayers === undefined.
+   */
+  baseLayers?: {
+    definitions: readonly BaseLayerDefinition[];
+    /** id стартовой подложки; обязан присутствовать в definitions. */
+    initial: string;
+  };
   /** Глобальные опции карты. */
   options?: {
     /** Глобальное значение hitTolerance по умолчанию. */

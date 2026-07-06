@@ -15,6 +15,7 @@ import { ClusteredVectorLayer } from './clustered-layer';
 import { PlainVectorLayer } from './plain-layer';
 import { PopupHost } from './popup-host';
 import { FlushScheduler } from './scheduler';
+import { BaseLayersManager } from './base-layers';
 import { ArrowDecorationManager } from './decorations/arrow-decoration-manager';
 import { BufferDecorationManager } from './decorations/buffer-decoration-manager';
 import { StartFinishDecorationManager } from './decorations/start-finish-decoration-manager';
@@ -25,6 +26,7 @@ export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any
   private readonly interactions: InteractionManager<Layers>;
   private readonly scheduler: FlushScheduler;
   private readonly popupHost: PopupHost | undefined;
+  private readonly baseLayers: BaseLayersManager | undefined;
   private readonly ctx: MapContext;
   private readonly decorationManagers: (
     | ArrowDecorationManager
@@ -37,7 +39,11 @@ export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any
     const scheduler = new FlushScheduler(schema.options?.scheduler?.policy ?? 'microtask');
     this.scheduler = scheduler;
     this.popupHost = popupHost;
-    const ctx = createMapContext(this.map, this.apis, popupHost, scheduler);
+    const baseLayers = schema.baseLayers
+      ? new BaseLayersManager(this.map, schema.baseLayers)
+      : undefined;
+    this.baseLayers = baseLayers;
+    const ctx = createMapContext(this.map, this.apis, popupHost, scheduler, baseLayers);
     this.ctx = ctx;
 
     schema.layers.forEach((descriptor) => {
@@ -160,5 +166,6 @@ export class LayerManager<Layers extends readonly VectorLayerDescriptor<any, any
     this.scheduler.dispose();
     this.decorationManagers.forEach((dm) => dm.dispose());
     Object.values(this.layers).forEach((layer) => this.map.removeLayer(layer));
+    this.baseLayers?.dispose();
   }
 }

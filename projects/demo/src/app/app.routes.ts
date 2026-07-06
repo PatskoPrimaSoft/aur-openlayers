@@ -277,4 +277,16 @@ export const routes: Routes = [
         (m) => m.MapExportImageComponent,
       ),
   },
+  {
+    path: 'map-base-layers',
+    data: {
+      title: 'Переключение подложек',
+      component: 'MapBaseLayersComponent',
+      description: 'Секция baseLayers в схеме: переключение подложек (OSM, топографическая, морская составная) через ctx.baseLayers.',
+    },
+    loadComponent: () =>
+      import('./map-base-layers/map-base-layers.component').then(
+        (m) => m.MapBaseLayersComponent,
+      ),
+  },
 ];

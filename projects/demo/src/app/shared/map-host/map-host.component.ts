@@ -72,7 +72,8 @@ export class MapHostComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const { schema, view } = this.config;
       const layers: TileLayer[] = [];
-      if (this.config.osm ?? true) {
+      // При заданной schema.baseLayers подложками владеет библиотека — флаг osm игнорируется.
+      if ((this.config.osm ?? true) && !schema.baseLayers) {
         layers.push(new TileLayer({ source: new OSM() }));
       }
 
