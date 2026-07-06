@@ -6,6 +6,17 @@
 проект придерживается [семантического версионирования](https://semver.org/lang/ru/).
 Подробности по каждой версии — в отдельном файле (ссылки внизу).
 
+## [19.7.0] — 2026-07-06
+
+### Добавлено
+
+- **MapSchema/MapContext:** секция `baseLayers` и API `ctx.baseLayers`
+  (`set`/`current`/`onChange`) — библиотека владеет подложками карты: стартовая
+  подложка, атомарное переключение (create-then-swap), гарантия «подложка ниже
+  векторных слоёв» (`BASE_LAYERS_ZINDEX_FLOOR`), очистка в `dispose()`, составные
+  подложки из нескольких слоёв. Новые типы `BaseLayerDefinition`, `BaseLayersApi`,
+  демо `map-base-layers`.
+
 ## [19.6.12] — 2026-06-29
 
 ### Добавлено
@@ -25,5 +36,6 @@
   `collapsed`, поддержка `MultiLineString`). Менеджер `StartFinishDecorationManager`,
   демо `map-line-start-finish`.
 
+[19.7.0]: ./19.7.0.md
 [19.6.12]: ./19.6.12.md
 [19.6.11]: ./19.6.11.md
