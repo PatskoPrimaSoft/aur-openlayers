@@ -2,8 +2,8 @@
   "name": "aur-openlayers",
   "version": "19.7.0",
   "peerDependencies": {
-    "@angular/common": "^20.3.0",
-    "@angular/core": "^20.3.0",
+    "@angular/common": "^21.2.0",
+    "@angular/core": "^21.2.0",
     "ol": "^6.5.0"
   },
   "dependencies": {
