@@ -8,11 +8,18 @@ export type PopupHostOptions = {
 };
 
 type ItemWithIndex = { item: PopupItem<any>; index: number };
+type CardIdentity = string | number | HTMLElement | symbol;
+type PopupCard = {
+  element: HTMLElement;
+  close?: HTMLButtonElement;
+  content: string | HTMLElement;
+};
 
 export class PopupHost implements PopupHostApi {
   private items: PopupItem<any>[] = [];
   private container: HTMLElement | null = null;
   private target: HTMLElement | null = null;
+  private cards = new Map<CardIdentity, PopupCard>();
 
   constructor(private readonly options: PopupHostOptions = {}) {
     if (options.mount) {
@@ -97,6 +104,8 @@ export class PopupHost implements PopupHostApi {
   }
 
   private unmount(): void {
+    this.cards.forEach(card => this.release(card));
+    this.cards.clear();
     if (this.container && this.container.parentElement) {
       this.container.parentElement.removeChild(this.container);
     }
@@ -176,28 +185,65 @@ export class PopupHost implements PopupHostApi {
       this.container.className = 'mf-popup-host';
       this.target.appendChild(this.container);
     }
-    this.container.innerHTML = '';
-    this.items.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'mf-popup-item';
-      if (item.className) {
-        card.classList.add(item.className);
-      }
-      if (typeof item.content === 'string') {
-        card.textContent = item.content;
-      } else {
-        card.appendChild(item.content);
-      }
+    const container = this.container;
+    const active = container.ownerDocument.activeElement;
+    const hadFocus = container.contains(active);
+    const next = new Map<CardIdentity, PopupCard>();
+    for (const item of this.items) {
       const key = this.getDedupKey(item);
-      if (key !== undefined) {
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.dataset['popupClose'] = String(key);
-        close.textContent = '×';
-        close.addEventListener('click', () => this.remove(key));
-        card.appendChild(close);
+      // Items without a key may repeat. Reuse an existing DOM node, never match by text.
+      const reusable = typeof item.content !== 'string' && !next.has(item.content);
+      const identity = key ?? (reusable ? item.content : Symbol());
+      const card = this.cards.get(identity) ?? this.createCard(item, key);
+      this.cards.delete(identity);
+      card.element.className = 'mf-popup-item';
+      if (item.className) card.element.classList.add(item.className);
+      if (card.content !== item.content) {
+        const previous = card.element.firstChild;
+        if (previous && previous !== card.close) previous.remove();
+        card.element.prepend(item.content);
+        card.content = item.content;
       }
-      this.container!.appendChild(card);
+      next.set(identity, card);
+    }
+    this.cards.forEach(card => this.release(card));
+    this.cards = next;
+    const ordered = Array.from(next.values());
+    ordered.forEach(({ element }, index) => {
+      if (element !== container.children[index]) {
+        container.insertBefore(element, container.children.item(index));
+      }
     });
+
+    if (hadFocus && active instanceof HTMLElement && container.contains(active)
+      && active !== container.ownerDocument.activeElement) {
+      active.focus({ preventScroll: true });
+    }
+  }
+
+  private createCard(item: PopupItem<any>, key: string | number | undefined): PopupCard {
+    const element = document.createElement('div');
+    element.append(item.content);
+    if (key === undefined) return { element, content: item.content };
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.dataset['popupClose'] = String(key);
+    close.textContent = '×';
+    close.onclick = () => {
+      const focused = close.ownerDocument.activeElement === close;
+      const buttons = Array.from(this.cards.values()).map(card => card.close).filter(Boolean);
+      const index = buttons.indexOf(close);
+      this.remove(key);
+      if (focused) {
+        (buttons[index + 1] ?? buttons[index - 1] ?? this.target)?.focus({ preventScroll: true });
+      }
+    };
+    element.append(close);
+    return { element, close, content: item.content };
+  }
+
+  private release(card: PopupCard): void {
+    if (card.close) card.close.onclick = null;
+    card.element.remove();
   }
 }

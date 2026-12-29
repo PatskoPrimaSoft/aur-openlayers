@@ -1,6 +1,93 @@
 import { PopupHost } from './popup-host';
 
 describe('PopupHost', () => {
+  describe('keyboard and content', () => {
+    let target: HTMLElement;
+    let host: PopupHost;
+    const buttons = () => Array.from(target.querySelectorAll<HTMLButtonElement>('[data-popup-close]'));
+
+    beforeEach(() => {
+      target = document.body.appendChild(document.createElement('div'));
+      host = new PopupHost({ mount: target });
+    });
+
+    afterEach(() => {
+      host.dispose();
+      target.remove();
+    });
+
+    it('keeps focus and consumer content when a different item changes', () => {
+      const input = document.createElement('input');
+      input.value = 'draft';
+      host.set([{ model: { id: 1 }, content: input, className: 'custom' }]);
+      input.focus();
+      const blur = jasmine.createSpy('blur');
+      input.addEventListener('blur', blur);
+      host.push([{ model: { id: 2 }, content: '<b>literal</b>' }]);
+      expect(document.activeElement).toBe(input);
+      expect(blur).not.toHaveBeenCalled();
+      expect(target.querySelector('.custom input')).toBe(input);
+      expect(input.value).toBe('draft');
+      expect(target.querySelector('b')).toBeNull();
+    });
+
+    it('preserves the localized close name and focus by typed key across reordering', () => {
+      host.set([{ model: { id: 1 }, content: 'first' }, { model: { id: '1' }, content: 'second' }]);
+      const close = buttons()[0];
+      expect(close.hasAttribute('aria-label')).toBeFalse();
+      close.setAttribute('aria-label', 'Close first');
+      close.focus();
+      host.push([{ model: { id: '1' }, content: 'updated', priority: 2 }]);
+      expect(document.activeElement).toBe(buttons()[1]);
+      expect(buttons()[1].getAttribute('aria-label')).toBe('Close first');
+      buttons()[1].click();
+      expect(host.getItems().map(item => item.content)).toEqual(['updated']);
+      expect(document.activeElement).toBe(buttons()[0]);
+    });
+
+    it('focuses the next close button and detaches old handlers on dispose', () => {
+      host.set([1, 2, 3].map(id => ({ model: { id }, content: String(id) })));
+      buttons()[0].focus();
+      buttons()[0].click();
+      expect(document.activeElement).toBe(buttons()[0]);
+      const stale = buttons()[0];
+      host.dispose();
+      host.mount(target);
+      host.push([{ model: { id: 2 }, content: 'new' }]);
+      stale.click();
+      expect(host.getItems().length).toBe(1);
+    });
+
+    it('returns focus to a focusable mount when the last keyed item closes', () => {
+      target.tabIndex = -1;
+      host.set([{ model: {}, content: 'message', dedupKey: 0 }]);
+      buttons()[0].focus();
+      buttons()[0].click();
+      expect(document.activeElement).toBe(target);
+    });
+
+    it('does not redirect focus to the mount when cleared programmatically', () => {
+      target.tabIndex = -1;
+      host.set([{ model: { id: 1 }, content: 'message' }]);
+      buttons()[0].focus();
+      host.clear();
+      expect(document.activeElement).not.toBe(target);
+    });
+
+    it('does not steal focus or collapse unkeyed messages with the same text', () => {
+      target.tabIndex = -1;
+      target.focus();
+      const message = { model: {}, content: 'message' };
+      host.set([message, message]);
+      host.push([{ model: { id: 1 }, content: 'original' }]);
+      host.push([{ model: { id: 1 }, content: 'updated' }]);
+      expect(target.querySelectorAll('.mf-popup-item').length).toBe(3);
+      expect(buttons().length).toBe(1);
+      expect(target.textContent).toBe('messagemessageupdated×');
+      expect(document.activeElement).toBe(target);
+    });
+  });
+
   it('does not accept items when disabled', () => {
     const target = document.createElement('div');
     const host = new PopupHost({ enabled: false });
