@@ -30,7 +30,7 @@ npx ng test lib                                           # тесты в watch-
 Публикацию делает GitHub Actions (`.github/workflows/publish-npm.yml`), не вручную:
 
 1. Поднять версию в `projects/lib/package.json` — **изменение этого файла в master и есть триггер публикации** (workflow сравнивает версию с опубликованной в npm и публикует, если она отличается). Версия в корневом `package.json` остаётся `0.0.0`.
-2. Схема версий: `19.6.x` — major соответствует major Angular.
+2. Старшая версия пакета соответствует старшей версии Angular. Номер релиза определяет владелец пакета.
 3. Перед релизом обязателен changelog: файл `changelog/<версия>.md` + запись в `changelog/README.md` (формат Keep a Changelog, на русском — см. скилл `writing-changelog`).
 
 ## Архитектура библиотеки
